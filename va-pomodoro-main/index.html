@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Flow - Pomodoro Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #6366f1;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .timer-display {
+            font-size: 4em;
+            font-weight: bold;
+            color: #4f46e5;
+            margin: 30px 0;
+            font-family: 'Courier New', monospace;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .session-info {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 100px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .settings {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .settings h3 {
+            color: #4f46e5;
+            margin-bottom: 15px;
+        }
+
+        .setting-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .setting-group label {
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .setting-group input {
+            padding: 8px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1em;
+            width: 80px;
+            text-align: center;
+        }
+
+        .setting-group input:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+
+        .notification-status {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 0.9em;
+        }
+
+        .notification-status.granted {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .notification-status.denied {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .progress-ring {
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+        }
+
+        .progress-ring__circle {
+            stroke: #e5e7eb;
+            stroke-width: 8;
+            fill: transparent;
+            transition: stroke-dasharray 1s ease;
+        }
+
+        .progress-ring__progress {
+            stroke: #6366f1;
+            stroke-width: 8;
+            fill: transparent;
+            stroke-linecap: round;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #374151;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .timer-display {
+                font-size: 3em;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .btn {
+                width: 100%;
+                max-width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍅 Focus Flow</h1>
+            <p>Boost your productivity with the Pomodoro Technique</p>
+        </div>
+
+        <div class="notification-status" id="notificationStatus">
+            <span id="notificationText">🔔 Click to enable notifications for better focus sessions</span>
+            <button class="btn btn-secondary" id="enableNotifications" style="margin-left: 10px; padding: 5px 10px; font-size: 0.9em;">Enable</button>
+        </div>
+
+        <svg class="progress-ring" width="200" height="200">
+            <circle class="progress-ring__circle" cx="100" cy="100" r="90"></circle>
+            <circle class="progress-ring__progress" cx="100" cy="100" r="90" id="progressCircle"></circle>
+        </svg>
+
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        
+        <div class="session-info" id="sessionInfo">
+            Ready to focus! Set your timer and start your first Pomodoro session.
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="startBtn">▶️ Start</button>
+            <button class="btn btn-secondary" id="pauseBtn" disabled>⏸️ Pause</button>
+            <button class="btn btn-danger" id="resetBtn">🔄 Reset</button>
+        </div>
+
+        <div class="settings">
+            <h3>⚙️ Timer Settings</h3>
+            <div class="setting-group">
+                <label for="workMinutes">Work Session (minutes):</label>
+                <input type="number" id="workMinutes" min="1" max="60" value="25">
+            </div>
+            <div class="setting-group">
+                <label for="shortBreak">Short Break (minutes):</label>
+                <input type="number" id="shortBreak" min="1" max="30" value="5">
+            </div>
+            <div class="setting-group">
+                <label for="longBreak">Long Break (minutes):</label>
+                <input type="number" id="longBreak" min="1" max="60" value="15">
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="completedSessions">0</div>
+                <div class="stat-label">Completed Sessions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalBreaks">0</div>
+                <div class="stat-label">Total Breaks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="focusTime">0</div>
+                <div class="stat-label">Focus Time (hrs)</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class PomodoroTimer {
+            constructor() {
+                this.isRunning = false;
+                this.isPaused = false;
+                this.currentSession = 'work'; // 'work', 'shortBreak', 'longBreak'
+                this.timeLeft = 25 * 60; // in seconds
+                this.totalTime = 25 * 60;
+                this.completedSessions = parseInt(localStorage.getItem('completedSessions') || '0');
+                this.totalBreaks = parseInt(localStorage.getItem('totalBreaks') || '0');
+                this.focusTimeHours = parseFloat(localStorage.getItem('focusTimeHours') || '0');
+                this.timer = null;
+                this.sessionCount = 0;
+
+                this.initializeElements();
+                this.updateDisplay();
+                this.updateStats();
+                this.checkNotificationPermission();
+                this.setupEventListeners();
+                this.initializeProgressRing();
+            }
+
+            initializeElements() {
+                this.timerDisplay = document.getElementById('timerDisplay');
+                this.sessionInfo = document.getElementById('sessionInfo');
+                this.startBtn = document.getElementById('startBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.workMinutesInput = document.getElementById('workMinutes');
+                this.shortBreakInput = document.getElementById('shortBreak');
+                this.longBreakInput = document.getElementById('longBreak');
+                this.notificationStatus = document.getElementById('notificationStatus');
+                this.notificationText = document.getElementById('notificationText');
+                this.enableNotificationsBtn = document.getElementById('enableNotifications');
+                this.progressCircle = document.getElementById('progressCircle');
+                this.completedSessionsEl = document.getElementById('completedSessions');
+                this.totalBreaksEl = document.getElementById('totalBreaks');
+                this.focusTimeEl = document.getElementById('focusTime');
+            }
+
+            initializeProgressRing() {
+                const radius = this.progressCircle.r.baseVal.value;
+                const circumference = radius * 2 * Math.PI;
+                this.progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+                this.progressCircle.style.strokeDashoffset = circumference;
+                this.circumference = circumference;
+            }
+
+            updateProgressRing(timeLeft, totalTime) {
+                const progress = (totalTime - timeLeft) / totalTime;
+                const offset = this.circumference - progress * this.circumference;
+                this.progressCircle.style.strokeDashoffset = offset;
+            }
+
+            setupEventListeners() {
+                this.startBtn.addEventListener('click', () => this.start());
+                this.pauseBtn.addEventListener('click', () => this.pause());
+                this.resetBtn.addEventListener('click', () => this.reset());
+                this.enableNotificationsBtn.addEventListener('click', () => this.requestNotificationPermission());
+
+                // Update timer when settings change
+                [this.workMinutesInput, this.shortBreakInput, this.longBreakInput].forEach(input => {
+                    input.addEventListener('change', () => {
+                        if (!this.isRunning) {
+                            this.reset();
+                        }
+                    });
+                });
+            }
+
+            start() {
+                if (this.isPaused) {
+                    this.isPaused = false;
+                } else {
+                    this.timeLeft = this.getTotalTime();
+                    this.totalTime = this.timeLeft;
+                }
+
+                this.isRunning = true;
+                this.startBtn.disabled = true;
+                this.pauseBtn.disabled = false;
+
+                this.updateSessionInfo();
+                
+                this.timer = setInterval(() => {
+                    this.timeLeft--;
+                    this.updateDisplay();
+                    this.updateProgressRing(this.timeLeft, this.totalTime);
+
+                    if (this.timeLeft <= 0) {
+                        this.completeSession();
+                    }
+                }, 1000);
+            }
+
+            pause() {
+                this.isRunning = false;
+                this.isPaused = true;
+                clearInterval(this.timer);
+                
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+                
+                this.sessionInfo.textContent = '⏸️ Timer paused. Click Start to continue.';
+            }
+
+            reset() {
+                this.isRunning = false;
+                this.isPaused = false;
+                clearInterval(this.timer);
+                
+                this.timeLeft = this.getTotalTime();
+                this.totalTime = this.timeLeft;
+                
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+                
+                this.updateDisplay();
+                this.updateProgressRing(this.timeLeft, this.totalTime);
+                this.sessionInfo.textContent = `Ready to ${this.currentSession === 'work' ? 'focus' : 'take a break'}! Click Start to begin.`;
+            }
+
+            completeSession() {
+                this.isRunning = false;
+                clearInterval(this.timer);
+                
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+
+                // Update statistics
+                if (this.currentSession === 'work') {
+                    this.completedSessions++;
+                    this.sessionCount++;
+                    this.focusTimeHours += this.getTotalTime() / 3600;
+                    localStorage.setItem('completedSessions', this.completedSessions.toString());
+                    localStorage.setItem('focusTimeHours', this.focusTimeHours.toString());
+                } else {
+                    this.totalBreaks++;
+                    localStorage.setItem('totalBreaks', this.totalBreaks.toString());
+                }
+
+                this.updateStats();
+
+                // Send notification
+                this.sendNotification();
+
+                // Play sound
+                this.playNotificationSound();
+
+                // Determine next session
+                this.determineNextSession();
+                
+                // Reset timer for next session
+                this.timeLeft = this.getTotalTime();
+                this.totalTime = this.timeLeft;
+                this.updateDisplay();
+                this.updateProgressRing(this.timeLeft, this.totalTime);
+                this.updateSessionInfo();
+            }
+
+            determineNextSession() {
+                if (this.currentSession === 'work') {
+                    // After work session, take a break
+                    this.currentSession = (this.sessionCount % 4 === 0) ? 'longBreak' : 'shortBreak';
+                } else {
+                    // After break, back to work
+                    this.currentSession = 'work';
+                }
+            }
+
+            getTotalTime() {
+                switch (this.currentSession) {
+                    case 'work':
+                        return parseInt(this.workMinutesInput.value) * 60;
+                    case 'shortBreak':
+                        return parseInt(this.shortBreakInput.value) * 60;
+                    case 'longBreak':
+                        return parseInt(this.longBreakInput.value) * 60;
+                    default:
+                        return 25 * 60;
+                }
+            }
+
+            updateDisplay() {
+                const minutes = Math.floor(this.timeLeft / 60);
+                const seconds = this.timeLeft % 60;
+                this.timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Update page title
+                const sessionType = this.currentSession === 'work' ? '🍅 Work' : '☕ Break';
+                document.title = `${sessionType} - ${this.timerDisplay.textContent} - Focus Flow`;
+            }
+
+            updateSessionInfo() {
+                const messages = {
+                    work: '🍅 Work Session - Time to focus and be productive!',
+                    shortBreak: '☕ Short Break - Take a moment to relax and recharge.',
+                    longBreak: '🎯 Long Break - Great job! Enjoy a well-deserved longer break.'
+                };
+                
+                this.sessionInfo.textContent = messages[this.currentSession];
+            }
+
+            updateStats() {
+                this.completedSessionsEl.textContent = this.completedSessions;
+                this.totalBreaksEl.textContent = this.totalBreaks;
+                this.focusTimeEl.textContent = this.focusTimeHours.toFixed(1);
+            }
+
+            async checkNotificationPermission() {
+                if (!('Notification' in window)) {
+                    this.notificationText.textContent = '❌ Notifications not supported in this browser';
+                    this.enableNotificationsBtn.style.display = 'none';
+                    return;
+                }
+
+                const permission = Notification.permission;
+                this.updateNotificationStatus(permission);
+            }
+
+            updateNotificationStatus(permission) {
+                const statusEl = this.notificationStatus;
+                const textEl = this.notificationText;
+                const btnEl = this.enableNotificationsBtn;
+
+                switch (permission) {
+                    case 'granted':
+                        statusEl.className = 'notification-status granted';
+                        textEl.textContent = '✅ Notifications enabled - You\'ll be notified when sessions complete';
+                        btnEl.style.display = 'none';
+                        break;
+                    case 'denied':
+                        statusEl.className = 'notification-status denied';
+                        textEl.textContent = '❌ Notifications blocked - Please enable in browser settings';
+                        btnEl.style.display = 'none';
+                        break;
+                    default:
+                        statusEl.className = 'notification-status';
+                        textEl.textContent = '🔔 Click to enable notifications for better focus sessions';
+                        btnEl.style.display = 'inline-block';
+                }
+            }
+
+            async requestNotificationPermission() {
+                try {
+                    const permission = await Notification.requestPermission();
+                    this.updateNotificationStatus(permission);
+                } catch (error) {
+                    console.error('Error requesting notification permission:', error);
+                }
+            }
+
+            sendNotification() {
+                if (Notification.permission === 'granted') {
+                    const titles = {
+                        work: '🎉 Work Session Complete!',
+                        shortBreak: '🔄 Break Time Over!',
+                        longBreak: '🚀 Long Break Complete!'
+                    };
+
+                    const messages = {
+                        work: 'Great job! Time for a well-deserved break.',
+                        shortBreak: 'Break\'s over! Ready to get back to work?',
+                        longBreak: 'Refreshed and ready! Let\'s tackle the next work session.'
+                    };
+
+                    const notification = new Notification(titles[this.currentSession] || 'Session Complete!', {
+                        body: messages[this.currentSession] || 'Your timer session is finished.',
+                        icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🍅</text></svg>',
+                        badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🍅</text></svg>',
+                        tag: 'pomodoro-timer',
+                        requireInteraction: true
+                    });
+
+                    // Auto-close notification after 5 seconds
+                    setTimeout(() => notification.close(), 5000);
+
+                    notification.onclick = () => {
+                        window.focus();
+                        notification.close();
+                    };
+                }
+            }
+
+            playNotificationSound() {
+                // Create a simple notification sound using Web Audio API
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                } catch (error) {
+                    console.log('Audio notification not available:', error);
+                }
+            }
+        }
+
+        // Initialize the Pomodoro Timer when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new PomodoroTimer();
+        });
+
+        // Service Worker registration for better notification support on mobile
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:text/javascript,self.addEventListener("notificationclick", event => { event.notification.close(); clients.openWindow("/"); });')
+                .catch(err => console.log('Service Worker registration failed'));
+        }
+    </script>
+</body>
+</html>
+
+<!-- 
+Date created: June 13, 2025
+Tool name: Claude Sonnet 4
+Prompt used to generate the code: "Using plain html css js create a pmodoro app for me with proper permissions to send notifications on Android as well as on chrome browser upon completion of 25min session [I should be able to customise the time] and 5-10min break."
+
+README.md:
+# Focus Flow - Pomodoro Timer App
+
+## Purpose
+A comprehensive Pomodoro timer application built with vanilla HTML, CSS, and JavaScript that helps users boost productivity using the Pomodoro Technique. The app features customizable work and break sessions, browser notifications, progress tracking, and a responsive design that works seamlessly on both desktop and mobile devices.
+
+## Key Features
+- **Customizable Timers**: Set custom durations for work sessions (default 25 min), short breaks (default 5 min), and long breaks (default 15 min)
+- **Smart Notifications**: Requests proper permissions for browser notifications on both Android and desktop Chrome, with fallback audio notifications
+- **Progress Tracking**: Visual progress ring and comprehensive statistics tracking completed sessions, breaks, and total focus time
+- **Responsive Design**: Mobile-first design that works perfectly on smartphones, tablets, and desktop computers
+- **Persistent Storage**: Saves progress and statistics in localStorage for continuity across sessions
+- **Automatic Session Management**: Intelligently alternates between work sessions and breaks, with long breaks every 4th session
+
+## Technical Implementation
+- **Notification API**: Properly handles permission requests and notification delivery across platforms
+- **Web Audio API**: Provides audio feedback when notifications aren't available
+- **CSS Grid & Flexbox**: Modern responsive layout techniques for optimal display on all devices
+- **Local Storage**: Persistent data storage for user statistics and preferences
+- **Progressive Enhancement**: Works even when notifications are blocked or unavailable
+
+## Browser Compatibility
+- Chrome/Chromium (desktop and mobile)
+- Firefox (desktop and mobile)
+- Safari (desktop and mobile)
+- Edge (desktop and mobile)
+
+## Usage
+Simply open the HTML file in any modern browser, allow notifications when prompted, customize your timer settings, and start your first Pomodoro session. The app will guide you through work and break cycles while tracking your productivity progress.
+-->
